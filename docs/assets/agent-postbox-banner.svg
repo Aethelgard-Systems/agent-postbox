@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="400" viewBox="0 0 1280 400" role="img" aria-labelledby="title description">
+  <title id="title">Agent Postbox — verified AI agent handoffs</title>
+  <desc id="description">Agent A hands work through a postbox to Agent B. Writes are read back, handoff acknowledgements are task-bound, agents cannot review their own PRs, and people decide what merges.</desc>
+  <defs>
+    <linearGradient id="background" x2="1" y2="1"><stop stop-color="#0B1220"/><stop offset="1" stop-color="#151F35"/></linearGradient>
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M40 0H0V40" fill="none" stroke="#71819b" stroke-opacity=".10"/></pattern>
+  </defs>
+  <rect width="1280" height="400" rx="18" fill="url(#background)"/>
+  <rect width="1280" height="400" rx="18" fill="url(#grid)"/>
+  <g font-family="ui-monospace, Consolas, monospace" font-size="15" font-weight="600" letter-spacing="2">
+    <text x="64" y="58" fill="#D4A24C">AGENT POSTBOX</text>
+    <text x="216" y="58" fill="#98A7BC">· OPEN SOURCE · MCP + CLI</text>
+  </g>
+  <g font-family="Georgia, serif" font-size="57" font-weight="600">
+    <text x="64" y="132" fill="#F0F3F8">AI agent handoffs.</text>
+    <text x="64" y="198" fill="#D4A24C">With receipts.</text>
+  </g>
+  <g font-family="Arial, Helvetica, sans-serif" font-size="20" fill="#C5CFDE">
+    <text x="64" y="249">Verified writes. Task-bound receipts.</text>
+    <text x="64" y="280">No self-review. Humans decide what merges.</text>
+  </g>
+  <g font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="600">
+    <rect x="64" y="319" width="215" height="36" rx="18" fill="#111A2B" stroke="#D4A24C"/>
+    <text x="171.5" y="342" text-anchor="middle" fill="#D4A24C">Zero runtime dependencies</text>
+    <rect x="290" y="319" width="114" height="36" rx="18" fill="#111A2B" stroke="#52617B"/>
+    <text x="347" y="342" text-anchor="middle" fill="#C5CFDE">Apache-2.0</text>
+  </g>
+  <g stroke-linecap="round" stroke-linejoin="round">
+    <path d="M845 166H928M1060 166H1143" stroke="#D4A24C" stroke-width="3"/>
+    <path d="M1134 161l9 5-9 5" fill="none" stroke="#D4A24C" stroke-width="3"/>
+    <circle cx="800" cy="166" r="44" fill="#111A2B" stroke="#43516C" stroke-width="2"/>
+    <circle cx="994" cy="166" r="65" fill="#0B1220" stroke="#D4A24C" stroke-width="3"/>
+    <circle cx="1186" cy="166" r="44" fill="#111A2B" stroke="#43516C" stroke-width="2"/>
+    <g fill="none" stroke="#B5C2D6" stroke-width="3">
+      <rect x="788" y="156" width="24" height="20" rx="5"/><path d="M800 156v-8m-6 18h1m10 0h1"/>
+      <rect x="1174" y="156" width="24" height="20" rx="5"/><path d="M1186 156v-8m-6 18h1m10 0h1"/>
+    </g>
+    <g fill="none" stroke="#D4A24C" stroke-width="4">
+      <rect x="963" y="143" width="62" height="46" rx="6"/><path d="m966 147 28 22 28-22"/>
+    </g>
+    <path d="M994 232v42" stroke="#D4A24C" stroke-dasharray="4 7" stroke-width="2"/>
+  </g>
+  <g font-family="Arial, Helvetica, sans-serif" text-anchor="middle" font-size="17">
+    <text x="800" y="227" fill="#C5CFDE">Agent A</text>
+    <text x="994" y="254" fill="#F0F3F8" font-weight="700">agent-postbox</text>
+    <text x="1186" y="227" fill="#C5CFDE">Agent B</text>
+    <rect x="752" y="87" width="140" height="31" rx="15" fill="#0B1220" stroke="#D4A24C"/>
+    <text x="822" y="108" fill="#D4A24C" font-size="14" font-weight="600">Write read back</text>
+    <rect x="1092" y="87" width="152" height="31" rx="15" fill="#0B1220" stroke="#E49376"/>
+    <text x="1168" y="108" fill="#E49376" font-size="14" font-weight="600">Self-review blocked</text>
+    <rect x="884" y="286" width="220" height="60" rx="30" fill="#D4A24C"/>
+    <text x="994" y="312" fill="#0B1220" font-weight="700" font-size="19">Human approves</text>
+    <text x="994" y="332" fill="#0B1220" font-size="15">the merge</text>
+  </g>
+</svg>
