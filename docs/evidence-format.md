@@ -28,6 +28,8 @@ One JSON object per line. Keys, all required (empty string when not applicable):
 | `hash` | string | SHA-256 (hex) over the canonical JSON of the thirteen fields above |
 | `sig` | string | Ed25519 signature (hex) over the raw 32 bytes of `hash` |
 
+For v0.3.0 receipt resolutions, `event` is `RESOLVED`, `call_id` is the original receipt key and `by` is `human`. The decision is `CONFIRMED` with readback `ok` or `ABANDONED` with readback `not checked`. The two payload digests use UTF-8 bytes of JavaScript `JSON.stringify` in stored field order. The inputs are `[key, originalReceipt]` for `args_sha256` and the separate resolution record for `result_sha256`. The signed entry itself still uses canonical JSON.
+
 A sidecar file `<log>.head` holds `{"hash":…,"seq":…,"sig":…}` (canonical JSON): the latest `hash` and `seq`, signed with the same
 key over the UTF-8 bytes of `head:<seq>:<hash>`. Truncation at the end is detected while the sidecar is present; a rewritten or
 deleted sidecar is reported (forged → failure, missing → warning), because without it the tail cannot be vouched for.
@@ -58,11 +60,11 @@ agent-postbox evidence key         # its public key (PEM) – share it with whoe
 
 - Entries that were never written (a bypassed tool, a second unlogged process). Deploy so that the logged path is the only path.
 - Who holds the private key: the signature proves *the key* signed, not that the agent's operator did. Keep the key file
-  (`0600`) with the agent and publish only the `.pub`.
+  (POSIX `0600`, restricted Windows directory ACL) with the agent and publish only the `.pub`.
 - Time: `ts` is the writer's clock. For stronger ordering across machines, anchor the head hash somewhere external
   (a commit, a ticket comment, a timestamping service).
 
 ## Keys
 
-Ed25519, PKCS#8 PEM for the private key (created with mode `0600` on first use), SPKI PEM for the public key
+Ed25519, PKCS#8 PEM for the private key (created on first use with POSIX mode `0600` or an inherited Windows ACL), SPKI PEM for the public key
 (`<key>.pub`). Rotating a key starts a new log file; old logs stay verifiable with the old public key.

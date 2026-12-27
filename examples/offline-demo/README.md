@@ -1,7 +1,10 @@
 # Offline demo
 
+Run the v0.3.0 release candidate from the local checkout root. The npm archive excludes the examples. No registry install or remote tag is required.
+
 ```sh
 npm run demo
+npm run demo:handoff
 ```
 
 Windows PowerShell blocks `npm` with “running scripts is disabled on this system”? Use `npm.cmd run demo` or `node examples/offline-demo/demo.mjs` instead – same demo, no policy change needed.

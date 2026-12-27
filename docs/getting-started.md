@@ -42,9 +42,15 @@ Classic personal access tokens (`ghp_…`) are refused unless you set `allowClas
 
 ## 3. Install and configure
 
+Use the local v0.3.0 release candidate from the checkout root. Check the CLI directly or install the local archive for the remaining examples in a dedicated Node environment.
+
 ```sh
-npm install -g github:Aethelgard-Systems/agent-postbox
+node src/cli.js --help
+npm pack --offline
+npm install --global --offline ./agent-postbox-0.3.0.tgz
 ```
+
+The archive excludes the [offline demos](../examples/offline-demo/README.md). See the [Windows guide](windows-onboarding.md) for native PowerShell commands and verification limits.
 
 One config file per agent, for example `builder.json`:
 
@@ -80,7 +86,7 @@ MCP clients that use the common `mcpServers` format:
 }
 ```
 
-The agent now has six tools: `inbox`, `read`, `comment`, `label`, `propose`, `review`. Tell it to read `AGENTS.md` first.
+The agent now has nine tools: `inbox`, `read`, `comment`, `label`, `propose`, `review`, `handoff_create`, `handoff_read`, and `handoff_ack`. Tell it to read `AGENTS.md` first.
 
 ## 5. A first round trip
 
@@ -100,7 +106,7 @@ The agent now has six tools: `inbox`, `read`, `comment`, `label`, `propose`, `re
 | `TOKEN: cannot determine the token owner` | App token without `login` | Set `"login": "<app-slug>[bot]"` |
 | `SELF_REVIEW` | The agent opened the PR it tries to review | Use the other agent; this is the four-eyes rule working |
 | `POLICY: label … is protected` | Human-only label | A human sets it |
-| `UNKNOWN_OUTCOME` | A previous identical write did not confirm | Check GitHub, then `agent-postbox receipts resolve <key> --as confirmed\|failed` |
+| `UNKNOWN_OUTCOME` | A previous identical write did not confirm | Run `agent-postbox receipts list`, inspect GitHub and follow the [confirmation or abandonment rules](../README.md#resolve-an-uncertain-write) |
 | An item is missing from `inbox` right after it was labelled | GitHub's lists lag a few seconds | Retry shortly |
 | GitHub Actions: "Installation not found" | App created but not installed | Install the app on the repository |
 | GitHub Actions secrets empty for a private repo | Organization secrets are not available to private repos on the free plan | Use repository secrets |

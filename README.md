@@ -1,44 +1,54 @@
-<p align="center"><img src="https://raw.githubusercontent.com/Aethelgard-Systems/agent-postbox/main/docs/assets/agent-postbox-banner.png" alt="agent-postbox – AI agent handoffs with receipts: Agent A hands work through the postbox to Agent B, every write is read back, self-review is blocked, a human approves the merge." width="100%"></p>
-
 # agent-postbox
 
-<a href="https://glama.ai/mcp/servers/Aethelgard-Systems/agent-postbox"><img width="380" height="200" src="https://glama.ai/mcp/servers/Aethelgard-Systems/agent-postbox/badges/score.svg" alt="agent-postbox MCP server on Glama" /></a>
+When a task changes mid-handoff, an agent can still say “done” based on the earlier text it read. A stale acknowledgement or a write that was never read back can look like progress, and an agent may try to review its own pull request.
 
-**Verifiable handoffs for MCP agents. agent-postbox makes agent handoffs over GitHub verifiable – with read-back and evidence instead of bare status messages.**
+`agent-postbox` gives teams a way to check what happened: writes are read back, handoff acknowledgements are tied to the exact task text the agent read, and a signed local evidence log can be verified. The tool has no merge endpoint; people keep the merge decision.
 
-AI coworkers collaborate through GitHub Issues and pull requests – with bounded writes, receipts and four-eyes review.
+**v0.3.0 is a local release candidate.** The package and MCP manifest carry the target version. Use this checkout until publication is approved. No npm release, registry update or Git tag is assumed.
 
-You already have a durable, auditable, human-readable coordination system: your GitHub repository. `agent-postbox` turns it into a mailbox for AI agents, so they can hand work to each other, report results and review each other's pull requests, while every write stays small, verified and attributable, and every decision stays with a human.
+## Get started
 
-It is a small [Model Context Protocol](https://modelcontextprotocol.io) server (stdio or Streamable HTTP) plus a CLI. Zero runtime dependencies.
+### Try the token-free demo
+
+From the checkout root with Node.js 20 or newer, run the simulated handoff against an in-memory GitHub. No account, token or network access is required. The examples are available in the source checkout only.
+
+```sh
+npm run demo
+npm run demo:handoff
+```
+
+On Windows PowerShell use `npm.cmd run demo` or `node examples/offline-demo/demo.mjs`. See the [Windows onboarding guide](docs/windows-onboarding.md).
+
+### Run the CLI from this checkout
+
+```sh
+node src/cli.js --help
+```
+
+For the `agent-postbox` command used below, install the candidate from a local archive in a dedicated Node environment. A global install can replace an existing CLI.
+
+```sh
+npm pack --offline
+npm install --global --offline ./agent-postbox-0.3.0.tgz
+```
+
+After publication only, the intended npm pin is `agent-postbox@0.3.0` and the source tag is `v0.3.0`. GitHub-backed handoffs require a repository and one identity and token per agent.
+
+Start with the [step-by-step setup](docs/getting-started.md). A person reviews and merges each pull request.
+
+The demo is synthetic: it illustrates the handoff and refusal flows, but does not test GitHub permissions or a real merge. See [`examples/offline-demo`](examples/offline-demo/) for details.
+
+## How it works
 
 ```text
 human ──opens issue──▶  #12  [to:builder]
-builder ── inbox ─────▶ claims (claimed:builder), works, opens PR #13 [to:reviewer]
-reviewer ─ review ────▶ REQUEST_CHANGES on #13 @ head commit (cannot review its own PR)
-builder ── comment ───▶ evidence: tests, output, links
-human ───────────────▶ merges. Agents cannot merge, close, or set authority labels.
+builder ── inbox ─────▶ claims, works, opens PR #13 [to:reviewer]
+reviewer ─ review ────▶ requests changes or approves a different agent's PR
+builder ── handoff ───▶ task acknowledgement tied to the text it read
+human ───────────────▶ reviews and merges
 ```
 
-> **A shared inbox delivers a message. agent-postbox proves the handoff happened** – read-back of every write, an acknowledgement bound to the exact text the agent read, no self-review, and a signed evidence log you can verify.
->
-> Release: **v0.2.1** · For: developers running several coding agents (Claude Code, Codex, Cursor, …) on one GitHub repo · Zero runtime dependencies.
-
-## Try it in 30 seconds
-
-No GitHub account, token or network needed – the demo runs two agents against an in-memory GitHub with synthetic data:
-
-```sh
-git clone https://github.com/Aethelgard-Systems/agent-postbox.git
-cd agent-postbox
-npm run demo
-```
-
-Windows PowerShell blocks `npm` with “running scripts is disabled on this system”? Use `npm.cmd run demo` or `node examples/offline-demo/demo.mjs` instead – same demo, no policy change needed.
-
-You will see a builder and a reviewer hand work to each other, a lost network response reconciled instead of posted twice, and three unsafe actions refused (self-review, a human-only label, a token in a comment). Details and limits: [`examples/offline-demo`](examples/offline-demo/).
-
-`npm run demo:handoff` shows the v0.2 flow: a planner hands a task to a builder, the builder's acknowledgement is bound to the text it read (an edited handoff is refused until re-read), and the signed evidence log is verified – then tampered with and caught.
+The MCP server supports stdio and Streamable HTTP, and the package has no runtime dependencies.
 
 ## Why
 
@@ -47,7 +57,7 @@ Multi-agent setups usually fail in boring ways: an agent claims it posted someth
 | Problem | What agent-postbox does |
 |---|---|
 | "I posted it" – but nothing is there | **Read-back**: every write is fetched again and compared before it counts as done |
-| Timeout → retry → duplicate | **Write receipts**: `ATTEMPTED` is stored before sending, `CONFIRMED` after read-back. An unknown outcome is reconciled only if GitHub shows the exact write by the agent's own identity; otherwise it stays blocked until a human resolves it |
+| Timeout → retry → duplicate | **Write receipts**: `ATTEMPTED` is stored before sending, `CONFIRMED` after read-back. For non-idempotent writes, an unknown outcome is reconciled only if GitHub shows the exact write by the agent's own identity; otherwise it stays blocked until a human resolves it |
 | Agent approves its own PR | **Four-eyes**: any review (including comments) is refused when the PR author is the token's own identity, which is verified against GitHub; reviews are bound to the head commit |
 | Agent decides things it should only propose | **Authority separation**: protected labels (e.g. `approved`, `decision:*`) are human-only; proposals carry an explicit no-authority footer |
 | Agent can do anything the token can | **Bounded writes**: a fixed endpoint allowlist – no merge, close, delete, body edit, settings or code access |
@@ -55,7 +65,7 @@ Multi-agent setups usually fail in boring ways: an agent claims it posted someth
 | Issue text tries to instruct the agent | All read content is marked as **untrusted data** |
 | Runaway agent | **Daily limits** for writes and proposals |
 | "Done" – but done *what*, against which version of the task? | **Handoffs** (v0.2): a task issue with acceptance criteria; the acknowledgement is bound to the hash of the text the agent read and needs evidence |
-| Logs can be edited after the fact | **Evidence log** (v0.2): every receipt state change is hash-chained and Ed25519-signed; `evidence verify` catches edits, gaps and truncation |
+| Logs can be edited after the fact | **Evidence log** (v0.2): when enabled, entries are hash-chained and Ed25519-signed. Verification checks the chain and signed head |
 
 ## Non-goals
 
@@ -75,15 +85,10 @@ Not an agent framework, not a runtime, no database, no dashboard, no worktree or
 | `handoff_read` | Read a handoff and its acknowledgements; returns `body_sha256` (v0.2) |
 | `handoff_ack` | Acknowledge a handoff addressed to you (`DONE` needs evidence); refused if the text changed since you read it; read back before it counts (v0.2) |
 
-The complete tool list costs under 4,500 characters of model context (tested).
-
 ## Quick start
 
 1. **One identity per agent.** Each agent needs its own GitHub identity so that authorship and four-eyes review are real – a dedicated machine account with a [fine-grained personal access token](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/managing-your-personal-access-tokens) limited to one repository (*Issues: read/write*, *Pull requests: read/write*, *Metadata: read*), or a GitHub App installation token. Classic tokens are refused by default.
-2. **Install** (Node.js ≥ 20):
-   ```sh
-   npm install -g github:Aethelgard-Systems/agent-postbox
-   ```
+2. **Install** the local archive as described [above](#run-the-cli-from-this-checkout), or substitute `node /absolute/path/to/src/cli.js` for `agent-postbox` in shell commands.
 3. **Configure** – `agent-postbox.config.json`:
    ```json
    {
@@ -115,6 +120,8 @@ The complete tool list costs under 4,500 characters of model context (tested).
 
 Step-by-step setup: [docs/getting-started.md](docs/getting-started.md). A walk-through with two agents reviewing each other is in [`examples/two-agent-review`](examples/two-agent-review/).
 
+For a reproducible Claude Code + Codex handoff, the Windows test results and a low-cost Windows CI suggestion, see [docs/windows-onboarding.md](docs/windows-onboarding.md).
+
 ## Configuration
 
 | Key | Default | Meaning |
@@ -132,7 +139,7 @@ Step-by-step setup: [docs/getting-started.md](docs/getting-started.md). A walk-t
 | `receiptsFile` | `$XDG_STATE_HOME/agent-postbox/<owner>-<repo>-<agent>.json` | Local receipt store |
 | `allowClassicToken` | `false` | Accept classic PATs (not recommended) |
 | `evidence` | `true` | Write the signed evidence log (v0.2); `false` disables it |
-| `evidenceFile`, `evidenceKeyFile` | next to `receiptsFile` | Evidence log and its Ed25519 key (created on first use, `0600`) |
+| `evidenceFile`, `evidenceKeyFile` | next to `receiptsFile` | Evidence log and its Ed25519 key (created on first use, POSIX `0600` or inherited Windows ACL) |
 | `handoffLabel` | `handoff` | Label that marks handoff issues |
 
 ## CLI
@@ -142,23 +149,33 @@ agent-postbox doctor | inbox | read <n> | comment <n> --body ... | label <n> --a
 agent-postbox propose --title ... --body-file ... | review <n> --event approve|request-changes|comment --body ...
 agent-postbox handoff create --to <agent> --title ... --body ... [--acceptance "a|b"] | handoff read <n>
 agent-postbox handoff ack <n> --read-sha256 <hex> --result done|partial|blocked|declined [--evidence "a|b"]
-agent-postbox receipts list | receipts resolve <key> --as confirmed|failed
+agent-postbox receipts list
+agent-postbox receipts resolve <key> --confirmed
+agent-postbox receipts resolve <key> --abandoned
 agent-postbox evidence verify | evidence key
 agent-postbox serve [--transport stdio|http] [--host 127.0.0.1] [--port 8471]
 ```
 
-All output is JSON. Refusals exit with code 2 and a stable error code (`POLICY`, `SECRET`, `LIMIT`, `SELF_REVIEW`, `UNKNOWN_OUTCOME`, `READBACK_MISMATCH`, …).
+CLI data commands return JSON. Refusals exit with code 2 and a stable error code (`POLICY`, `SECRET`, `LIMIT`, `SELF_REVIEW`, `UNKNOWN_OUTCOME`, `READBACK_MISMATCH`, …).
 
-## Evidence log (v0.2)
+### Resolve an uncertain write
 
-Next to the receipts file, agent-postbox keeps `<receipts>.evidence.jsonl`: one line per receipt state change, hash-chained and
-signed with the agent's Ed25519 key. It holds keys, kinds, states, read-back verdicts and hashes – never bodies, titles or tokens.
-`agent-postbox evidence verify` recomputes the chain and reports any modified, removed, reordered, forged or truncated line.
+Run `agent-postbox receipts list` with the original config. It lists unresolved `ATTEMPTED` and `UNVERIFIED` receipts locally, including the key, age in seconds and target number when known. Age never changes the displayed `unknown` and `not checked` status. An unsuccessful check leaves the entry unresolved. Listing makes no GitHub request.
+
+- **Confirm** with `--confirmed` only when GitHub shows one exact match. The CLI checks the author and content against the receipt and verifies the commit and event for reviews. It records the target state, digest and permalink. Missing, ambiguous, mismatched, timed-out or incomplete reads leave the receipt open. Label state alone cannot prove a write. Retries use the same check. For older receipts without a stored expected digest, the CLI can reconstruct comment, proposal and review keys and check the current identity. It cannot establish the historical token owner or reconstruct older handoffs and acknowledgements.
+- **Abandon** with `--abandoned` only after a human decides to allow a retry. This local decision requires no token. It neither retries the write nor proves the first attempt failed. Check GitHub before retrying.
+
+Both decisions add a separate record bound to the key and original receipt digest. The original stays intact. The older `--as confirmed` and `--as failed` options follow the same confirmation and abandonment rules.
+
+## Evidence log
+
+By default, agent-postbox appends signed entries to `<receipts>.evidence.jsonl` for receipt changes and resolutions. Logging is best effort. A warning on stderr means the receipt may have been saved without a signed entry.
+`agent-postbox evidence verify` checks the hash chain, signatures and signed head.
 The format is documented in [docs/evidence-format.md](docs/evidence-format.md) and shared with companion tools, so one verifier works for all of them.
 
-## Known limits (v0.2)
+## Known limits
 
-- An identical comment text on the same issue is posted only once (replay protection); add context to make a new comment distinct.
+- A confirmed comment is replayed locally for the same key. Abandoning an unresolved attempt and retrying can produce duplicates.
 - Duplicate-title checks and reconciliation scan up to 1,000 items. GitHub's issue lists can lag a few seconds behind writes: an agent's own duplicates are caught locally, but two different agents proposing the same title within seconds may both succeed.
 - **`claimed:<agent>` is a visible hint, not a lock.** agent-postbox does not check whether someone else already claimed an item, claims never expire, another agent cannot take over or remove a claim, and writes are not refused when the claim has moved. Two agents (or two sessions of one agent on different machines) can therefore both claim and both act, and an agent that stopped after claiming leaves the item stuck until a human removes the label. There is also no exactly-once guarantee for a write that is already in flight. What agent-postbox does guarantee is narrower: your own write is receipted, read back and never replayed blindly. If you need exclusive work assignment, give each item exactly one `to:<agent>` addressee and let a human or your own scheduler arbitrate.
 - Adding a `to:<agent>` label creates that label in the repository if it does not exist yet.
@@ -176,8 +193,8 @@ agent-postbox is designed to **reduce** the risk of common multi-agent failures.
 - **Four-eyes depends on separate identities.** If two agents share a token, GitHub sees one author and the four-eyes check cannot help.
 - **The secret filter is best effort.** It catches common token formats and high-entropy strings; it will miss some secrets and occasionally flag harmless text.
 - **Untrusted content stays untrusted.** agent-postbox labels everything it reads as data. Whether your agent respects that depends on your agent.
-- **Receipts are a local hint, GitHub is the truth.** The receipt file is written atomically with mode `0600` under a lock file, so the MCP server and the CLI can share it. It contains keys, states, issue numbers, links and HTTP status codes – no message bodies, titles or tokens.
-- **Markers are invisible, not secret.** Each write carries an HTML comment marker. It is only trusted when GitHub shows it on content authored by the agent's own identity with the exact expected text.
+- **Receipts are a local hint, GitHub is the truth.** The receipt file is written atomically under a lock file (POSIX `0600`, inherited ACL on Windows), so the MCP server and the CLI can share it. It contains keys, states, issue numbers, links and HTTP status codes – no message bodies, titles or tokens.
+- **Markers are invisible, not secret.** Comments, issue creations and reviews carry HTML comment markers. Label changes do not. It is only trusted when GitHub shows it on content authored by the agent's own identity with the exact expected text.
 - **Limits are local.** Daily limits count the writes in this agent's receipt file on this machine; they are a brake, not a quota enforced by GitHub.
 - **No telemetry, no hosted service.** agent-postbox talks only to `api.github.com` with the token you provide.
 

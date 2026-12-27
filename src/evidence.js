@@ -44,7 +44,7 @@ export const loadPrivateKey = (file) => crypto.createPrivateKey(fs.readFileSync(
 export const loadPublicKey = (file) => crypto.createPublicKey(fs.readFileSync(file, 'utf8'));
 
 export class EvidenceLog {
-  /** `keyFile` is created on first use (0600) if missing. */
+  /** `keyFile` is created on first use (POSIX 0600, inherited ACL on Windows) if missing. */
   constructor(file, keyFile, { now = () => Date.now() / 1000 } = {}) {
     this.file = file;
     this.keyFile = keyFile;
@@ -52,7 +52,16 @@ export class EvidenceLog {
     this.seq = 0;
     this.prev = GENESIS;
     this.key = null;
-    if (fs.existsSync(file)) {
+    this.#refresh();
+  }
+
+  // ReceiptStore serializes appends under its file lock. A long-lived MCP
+  // process must also see resolutions appended by another CLI process.
+  #refresh() {
+    const file = this.file;
+    const size = fs.statSync(file, { throwIfNoEntry: false })?.size ?? 0;
+    if (size === this.size) return;
+    if (size) {
       const lines = fs.readFileSync(file, 'utf8').split('\n').filter((l) => l.trim());
       if (lines.length) {
         const last = JSON.parse(lines[lines.length - 1]);
@@ -60,6 +69,7 @@ export class EvidenceLog {
         this.prev = last.hash;
       }
     }
+    this.size = size;
   }
 
   #ensureKey() {
@@ -70,6 +80,7 @@ export class EvidenceLog {
   }
 
   append({ event, call_id = '', tool = '', args_sha256 = '', summary = '', decision = '', by = '', result_sha256 = '', readback = '', note = '' }) {
+    this.#refresh();
     const key = this.#ensureKey();
     const entry = {
       seq: this.seq + 1, ts: Math.round(this.now() * 1000), event, call_id, tool, args_sha256,
@@ -78,10 +89,12 @@ export class EvidenceLog {
     entry.hash = sha256(canonical(entry));
     entry.sig = crypto.sign(null, Buffer.from(entry.hash, 'hex'), key).toString('hex');
     fs.mkdirSync(path.dirname(this.file), { recursive: true, mode: 0o700 });
-    fs.appendFileSync(this.file, canonical(entry) + '\n', { mode: 0o600 });
-    fs.writeFileSync(`${this.file}.head`, canonical(signedHead(entry.seq, entry.hash, key)));
+    const line = canonical(entry) + '\n';
+    fs.appendFileSync(this.file, line, { mode: 0o600 });
+    this.size += Buffer.byteLength(line);
     this.seq = entry.seq;
     this.prev = entry.hash;
+    fs.writeFileSync(`${this.file}.head`, canonical(signedHead(entry.seq, entry.hash, key)));
     return entry;
   }
 }
