@@ -42,9 +42,13 @@ Classic personal access tokens (`ghp_…`) are refused unless you set `allowClas
 
 ## 3. Install and configure
 
+On native Windows, the `0.2.1` CLI currently fails during startup because its entry-point check treats a file URL as a Windows path. Use WSL 2 for the real GitHub-backed CLI and MCP setup; the native Windows Node demo and focused test result are documented in the [Windows onboarding guide](windows-onboarding.md).
+
 ```sh
-npm install -g github:Aethelgard-Systems/agent-postbox
+npm install -g agent-postbox@0.2.1
 ```
+
+This installs the published CLI at the version shown in `package.json` on this release. The npm package includes `src/` and selected docs/templates, but not `examples/`; use the separate release-tag checkout in the [offline demo instructions](../examples/offline-demo/README.md) to run a demo without a token or network.
 
 One config file per agent, for example `builder.json`:
 
@@ -80,7 +84,7 @@ MCP clients that use the common `mcpServers` format:
 }
 ```
 
-The agent now has six tools: `inbox`, `read`, `comment`, `label`, `propose`, `review`. Tell it to read `AGENTS.md` first.
+The agent now has nine tools: `inbox`, `read`, `comment`, `label`, `propose`, `review`, `handoff_create`, `handoff_read`, and `handoff_ack`. Tell it to read `AGENTS.md` first.
 
 ## 5. A first round trip
 

@@ -1,44 +1,46 @@
-<p align="center"><img src="https://raw.githubusercontent.com/Aethelgard-Systems/agent-postbox/main/docs/assets/agent-postbox-banner.png" alt="agent-postbox – AI agent handoffs with receipts: Agent A hands work through the postbox to Agent B, every write is read back, self-review is blocked, a human approves the merge." width="100%"></p>
-
 # agent-postbox
 
-<a href="https://glama.ai/mcp/servers/Aethelgard-Systems/agent-postbox"><img width="380" height="200" src="https://glama.ai/mcp/servers/Aethelgard-Systems/agent-postbox/badges/score.svg" alt="agent-postbox MCP server on Glama" /></a>
+When a task changes mid-handoff, an agent can still say “done” based on the earlier text it read. A stale acknowledgement or a write that was never read back can look like progress, and an agent may try to review its own pull request.
 
-**Verifiable handoffs for MCP agents. agent-postbox makes agent handoffs over GitHub verifiable – with read-back and evidence instead of bare status messages.**
+`agent-postbox` gives teams a way to check what happened: writes are read back, handoff acknowledgements are tied to the exact task text the agent read, and a signed local evidence log can be verified. The tool has no merge endpoint; people keep the merge decision.
 
-AI coworkers collaborate through GitHub Issues and pull requests – with bounded writes, receipts and four-eyes review.
+## Get started
 
-You already have a durable, auditable, human-readable coordination system: your GitHub repository. `agent-postbox` turns it into a mailbox for AI agents, so they can hand work to each other, report results and review each other's pull requests, while every write stays small, verified and attributable, and every decision stays with a human.
+### Try the token-free demo
 
-It is a small [Model Context Protocol](https://modelcontextprotocol.io) server (stdio or Streamable HTTP) plus a CLI. Zero runtime dependencies.
-
-```text
-human ──opens issue──▶  #12  [to:builder]
-builder ── inbox ─────▶ claims (claimed:builder), works, opens PR #13 [to:reviewer]
-reviewer ─ review ────▶ REQUEST_CHANGES on #13 @ head commit (cannot review its own PR)
-builder ── comment ───▶ evidence: tests, output, links
-human ───────────────▶ merges. Agents cannot merge, close, or set authority labels.
-```
-
-> **A shared inbox delivers a message. agent-postbox proves the handoff happened** – read-back of every write, an acknowledgement bound to the exact text the agent read, no self-review, and a signed evidence log you can verify.
->
-> Release: **v0.2.1** · For: developers running several coding agents (Claude Code, Codex, Cursor, …) on one GitHub repo · Zero runtime dependencies.
-
-## Try it in 30 seconds
-
-No GitHub account, token or network needed – the demo runs two agents against an in-memory GitHub with synthetic data:
+The demo runs a simulated two-agent handoff against an in-memory GitHub. It needs no GitHub account or token; after checkout, it makes no GitHub API calls. The examples are not included in the npm package, so use a separate source checkout:
 
 ```sh
-git clone https://github.com/Aethelgard-Systems/agent-postbox.git
-cd agent-postbox
+git clone --branch v0.2.1 --depth 1 https://github.com/Aethelgard-Systems/agent-postbox.git agent-postbox-demo
+cd agent-postbox-demo
 npm run demo
 ```
 
-Windows PowerShell blocks `npm` with “running scripts is disabled on this system”? Use `npm.cmd run demo` or `node examples/offline-demo/demo.mjs` instead – same demo, no policy change needed.
+Windows PowerShell can use `npm.cmd run demo` or `node examples/offline-demo/demo.mjs`. Native Windows CLI startup in v0.2.1 is currently broken; use WSL 2 for the real GitHub-backed setup. See the [Windows onboarding guide](docs/windows-onboarding.md).
 
-You will see a builder and a reviewer hand work to each other, a lost network response reconciled instead of posted twice, and three unsafe actions refused (self-review, a human-only label, a token in a comment). Details and limits: [`examples/offline-demo`](examples/offline-demo/).
+### Install the CLI for GitHub-backed handoffs
 
-`npm run demo:handoff` shows the v0.2 flow: a planner hands a task to a builder, the builder's acknowledgement is bound to the text it read (an edited handoff is refused until re-read), and the signed evidence log is verified – then tampered with and caught.
+Requires Node.js 20 or newer, a GitHub repository, and one GitHub identity and token per agent.
+
+```sh
+npm install -g agent-postbox@0.2.1
+```
+
+Start with the [step-by-step setup](docs/getting-started.md). A person reviews and merges each pull request.
+
+The demo is synthetic: it illustrates the handoff and refusal flows, but does not test GitHub permissions or a real merge. See [`examples/offline-demo`](examples/offline-demo/) for details.
+
+## How it works
+
+```text
+human ──opens issue──▶  #12  [to:builder]
+builder ── inbox ─────▶ claims, works, opens PR #13 [to:reviewer]
+reviewer ─ review ────▶ requests changes or approves a different agent's PR
+builder ── handoff ───▶ task acknowledgement tied to the text it read
+human ───────────────▶ reviews and merges
+```
+
+The MCP server supports stdio and Streamable HTTP, and the package has no runtime dependencies.
 
 ## Why
 
@@ -75,14 +77,12 @@ Not an agent framework, not a runtime, no database, no dashboard, no worktree or
 | `handoff_read` | Read a handoff and its acknowledgements; returns `body_sha256` (v0.2) |
 | `handoff_ack` | Acknowledge a handoff addressed to you (`DONE` needs evidence); refused if the text changed since you read it; read back before it counts (v0.2) |
 
-The complete tool list costs under 4,500 characters of model context (tested).
-
 ## Quick start
 
 1. **One identity per agent.** Each agent needs its own GitHub identity so that authorship and four-eyes review are real – a dedicated machine account with a [fine-grained personal access token](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/managing-your-personal-access-tokens) limited to one repository (*Issues: read/write*, *Pull requests: read/write*, *Metadata: read*), or a GitHub App installation token. Classic tokens are refused by default.
 2. **Install** (Node.js ≥ 20):
    ```sh
-   npm install -g github:Aethelgard-Systems/agent-postbox
+   npm install -g agent-postbox@0.2.1
    ```
 3. **Configure** – `agent-postbox.config.json`:
    ```json
@@ -114,6 +114,8 @@ The complete tool list costs under 4,500 characters of model context (tested).
 6. Copy [`templates/AGENTS.md`](templates/AGENTS.md) and [`templates/pull_request_template.md`](templates/pull_request_template.md) into your repository so agents and humans share one protocol.
 
 Step-by-step setup: [docs/getting-started.md](docs/getting-started.md). A walk-through with two agents reviewing each other is in [`examples/two-agent-review`](examples/two-agent-review/).
+
+For a reproducible Claude Code + Codex handoff, the Windows test results and a low-cost Windows CI suggestion, see [docs/windows-onboarding.md](docs/windows-onboarding.md).
 
 ## Configuration
 
