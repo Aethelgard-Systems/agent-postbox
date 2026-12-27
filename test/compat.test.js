@@ -4,6 +4,7 @@
 /** v0.1 → v0.2 backward compatibility: the six original tools, their schemas, the receipts file format and the CLI stay as they were. */
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import test from 'node:test';
 import { spawnSync } from 'node:child_process';
@@ -39,7 +40,9 @@ test('compat: a v0.1 config file and receipts file still load; new keys are opti
 });
 
 test('compat: CLI help still lists every v0.1 command', () => {
-  const cli = new URL('../src/cli.js', import.meta.url).pathname;
-  const out = spawnSync(process.execPath, [cli, '--help'], { encoding: 'utf8' }).stdout;
+  const cli = fileURLToPath(new URL('../src/cli.js', import.meta.url));
+  const { status, stdout: out, stderr, error } = spawnSync(process.execPath, [cli, '--help'], { encoding: 'utf8', timeout: 15000 });
+  assert.ifError(error);
+  assert.equal(status, 0, stderr);
   for (const cmd of ['serve', 'doctor', 'inbox', 'read <number>', 'comment <number>', 'label <number>', 'propose --title', 'review <number>', 'receipts list', 'receipts resolve']) assert.ok(out.includes(cmd), cmd);
 });

@@ -4,6 +4,7 @@
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
+import { pathToFileURL } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import test from 'node:test';
 import { EvidenceLog, evidenceVerifyFromConfig } from '../src/evidence.js';
@@ -43,8 +44,8 @@ test('CLI demo: offline list, verified resolution, signed abandonment and no sec
     };`);
   function cli(args, status = 0) {
     const env = args.includes('--confirmed') ? { AGENT_POSTBOX_TOKEN: SYNTHETIC_TOKEN } : {};
-    const run = spawnSync(process.execPath, ['--import', bootstrap, 'src/cli.js', '--config', cfg, 'receipts', ...args],
-      { encoding: 'utf8', env, cwd: new URL('../', import.meta.url) });
+    const run = spawnSync(process.execPath, ['--import', pathToFileURL(bootstrap).href, 'src/cli.js', '--config', cfg, 'receipts', ...args],
+      { encoding: 'utf8', timeout: 15000, env, cwd: new URL('../', import.meta.url) });
     assert.equal(run.status, status, run.stderr);
     assert.doesNotMatch(run.stdout + run.stderr, /Private synthetic|synthetic-test-token/);
     const out = JSON.parse(status ? run.stderr : run.stdout);

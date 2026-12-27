@@ -3,6 +3,7 @@
 // Copyright 2026 Marco Gernand
 
 import fs from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { loadConfig, readToken } from './config.js';
 import { PostboxError } from './errors.js';
@@ -206,7 +207,7 @@ export async function main(argv = process.argv.slice(2)) {
   process.stdout.write(JSON.stringify(out, null, 2) + '\n');
 }
 
-const isMain = process.argv[1] && fs.realpathSync(process.argv[1]) === fs.realpathSync(new URL(import.meta.url).pathname);
+const isMain = process.argv[1] && fs.realpathSync(process.argv[1]) === fs.realpathSync(fileURLToPath(import.meta.url));
 if (isMain) {
   main().catch((e) => {
     if (process.argv.includes('receipts') && (!(e instanceof PostboxError) || e.code === 'CONFIG')) {
