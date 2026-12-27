@@ -42,7 +42,7 @@ Classic personal access tokens (`ghp_…`) are refused unless you set `allowClas
 
 ## 3. Install and configure
 
-Use the local v0.3.0 release candidate from the checkout root. Check the CLI directly or install the local archive for the remaining examples in a dedicated Node environment.
+Install `agent-postbox@0.3.0` from npm once listed, using `npm install --global agent-postbox@0.3.0` in a dedicated Node environment. Alternatively, use the v0.3.0 source checkout and run the CLI directly or install a local archive.
 
 ```sh
 node src/cli.js --help

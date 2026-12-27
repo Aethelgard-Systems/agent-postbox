@@ -1,6 +1,6 @@
 # Listing in MCP directories
 
-The table below is a historical snapshot. The local v0.3.0 candidate has no publication claim. Use the [local checkout instructions](../README.md#run-the-cli-from-this-checkout).
+The table below is a historical snapshot. Check the current npm listing and official MCP Registry for publication status. Use the [installation instructions](../README.md#run-the-cli-from-this-checkout) for v0.3.0.
 
 | Directory | Status (2026-10-26) | Notes |
 |---|---|---|

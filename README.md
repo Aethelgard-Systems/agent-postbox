@@ -4,7 +4,7 @@ When a task changes mid-handoff, an agent can still say “done” based on the 
 
 `agent-postbox` gives teams a way to check what happened: writes are read back, handoff acknowledgements are tied to the exact task text the agent read, and a signed local evidence log can be verified. The tool has no merge endpoint; people keep the merge decision.
 
-**v0.3.0 is a local release candidate.** The package and MCP manifest carry the target version. Use this checkout until publication is approved. No npm release, registry update or Git tag is assumed.
+**v0.3.0** improves recovery from uncertain writes, evidence-log reliability and native Windows onboarding. Check [GitHub Releases](https://github.com/Aethelgard-Systems/agent-postbox/releases) and [npm](https://www.npmjs.com/package/agent-postbox) for the published versions.
 
 ## Get started
 
@@ -25,14 +25,14 @@ On Windows PowerShell use `npm.cmd run demo` or `node examples/offline-demo/demo
 node src/cli.js --help
 ```
 
-For the `agent-postbox` command used below, install the candidate from a local archive in a dedicated Node environment. A global install can replace an existing CLI.
+Install the pinned npm package once that version is listed: `npm install --global agent-postbox@0.3.0`. Alternatively, install a local archive from the source checkout in a dedicated Node environment. A global install can replace an existing CLI.
 
 ```sh
 npm pack --offline
 npm install --global --offline ./agent-postbox-0.3.0.tgz
 ```
 
-After publication only, the intended npm pin is `agent-postbox@0.3.0` and the source tag is `v0.3.0`. GitHub-backed handoffs require a repository and one identity and token per agent.
+The npm version and source tag to use together are `agent-postbox@0.3.0` and `v0.3.0`. GitHub-backed handoffs require a repository and one identity and token per agent.
 
 Start with the [step-by-step setup](docs/getting-started.md). A person reviews and merges each pull request.
 
@@ -88,7 +88,7 @@ Not an agent framework, not a runtime, no database, no dashboard, no worktree or
 ## Quick start
 
 1. **One identity per agent.** Each agent needs its own GitHub identity so that authorship and four-eyes review are real – a dedicated machine account with a [fine-grained personal access token](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/managing-your-personal-access-tokens) limited to one repository (*Issues: read/write*, *Pull requests: read/write*, *Metadata: read*), or a GitHub App installation token. Classic tokens are refused by default.
-2. **Install** the local archive as described [above](#run-the-cli-from-this-checkout), or substitute `node /absolute/path/to/src/cli.js` for `agent-postbox` in shell commands.
+2. **Install** the pinned npm package (when available) or local archive as described [above](#run-the-cli-from-this-checkout), or substitute `node /absolute/path/to/src/cli.js` for `agent-postbox` in shell commands.
 3. **Configure** – `agent-postbox.config.json`:
    ```json
    {
