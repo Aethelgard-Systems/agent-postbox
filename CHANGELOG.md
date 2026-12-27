@@ -4,7 +4,7 @@ All notable changes to agent-postbox. The format follows Keep a Changelog; versi
 
 ## [Unreleased]
 
-## [0.3.0] – Local release candidate, pending approval
+## [0.3.0]
 
 ### Added
 - `receipts list` shows unresolved writes with age and explicit unknown status. `receipts resolve <key> --confirmed` requires a unique GitHub observation. `--abandoned` records a human decision to allow a retry. Both preserve the original receipt and append a separate decision (#25).

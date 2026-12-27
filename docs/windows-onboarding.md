@@ -1,6 +1,6 @@
 # Windows onboarding: Claude Code + Codex
 
-This path pairs Claude Code as `builder` with Codex as `reviewer`. It uses the local v0.3.0 release candidate and one shared GitHub test repository. The two agents need separate GitHub identities and separate fine-grained tokens, each limited to that repository with Issues and Pull requests read/write and Metadata read. Keep `main` protected; a person reviews and merges the pull request.
+This path pairs Claude Code as `builder` with Codex as `reviewer`. It uses the v0.3.0 source checkout and one shared GitHub test repository. The two agents need separate GitHub identities and separate fine-grained tokens, each limited to that repository with Issues and Pull requests read/write and Metadata read. Keep `main` protected; a person reviews and merges the pull request.
 
 ## Try the local checkout
 
@@ -87,7 +87,7 @@ Check each client's stdio environment forwarding settings. If it filters environ
 
 The handoff and evidence operations above match the CLI help and implementation. MCP clients expose `handoff_create`, `handoff_read`, and `handoff_ack`; the CLI provides `evidence verify`.
 
-## Local verification of the v0.3.0 candidate
+## Local verification of v0.3.0
 
 | Environment | Command | Result |
 |---|---|---|
