@@ -33,7 +33,7 @@ Usage: agent-postbox <command> [options]
   handoff read <number>
   handoff ack <number> --read-sha256 <hex> --result done|partial|blocked|declined [--evidence a|b]
   receipts list
-  receipts resolve <key> --as confirmed|failed
+  receipts resolve <key> --confirmed|--abandoned
   evidence verify                         Check the evidence log (hash chain, Ed25519 signatures, head)
   evidence key                            Print the public key of this agent's evidence log
 
@@ -86,6 +86,26 @@ const bodyOf = (v) => {
   throw new PostboxError('INPUT', '--body or --body-file is required');
 };
 
+async function receiptCommand(args, options) {
+  const [action, key] = args;
+  const decisions = (options.as || []).map((s) => s.toLowerCase());
+  if (options.confirmed) decisions.push('confirmed');
+  if (options.abandoned) decisions.push('abandoned');
+  const listOnly = action === 'list' && args.length === 1 && !decisions.length;
+  if (!listOnly && (action !== 'resolve' || args.length !== 2 || decisions.length !== 1 ||
+      !['confirmed', 'abandoned', 'failed'].includes(decisions[0]))) {
+    throw new PostboxError('INPUT', 'use "receipts list" or "receipts resolve <key> --confirmed|--abandoned"');
+  }
+  if (decisions[0] === 'confirmed') {
+    const { receipts, mailbox } = setup(options.config);
+    return receipts.resolve(key, 'CONFIRMED', mailbox);
+  }
+  const config = loadConfig(options.config);
+  if (listOnly) return new ReceiptStore(config.receiptsFile).unresolved();
+  const evidence = config.evidenceFile ? new EvidenceLog(config.evidenceFile, config.evidenceKeyFile) : null;
+  return new ReceiptStore(config.receiptsFile, { evidence }).resolve(key, 'ABANDONED');
+}
+
 export async function main(argv = process.argv.slice(2)) {
   const { values: v, positionals: p } = parseArgs({
     args: argv,
@@ -100,7 +120,9 @@ export async function main(argv = process.argv.slice(2)) {
       add: { type: 'string' },
       remove: { type: 'string' },
       event: { type: 'string' },
-      as: { type: 'string' },
+      as: { type: 'string', multiple: true },
+      confirmed: { type: 'boolean' },
+      abandoned: { type: 'boolean' },
       transport: { type: 'string' },
       host: { type: 'string' },
       port: { type: 'string' },
@@ -138,8 +160,13 @@ export async function main(argv = process.argv.slice(2)) {
     await serveStdio(server);
     return;
   }
+  if (cmd === 'receipts') {
+    const out = await receiptCommand(rest, v);
+    process.stdout.write(JSON.stringify(out, null, 2) + '\n');
+    return;
+  }
   const bar = (s) => (s ? s.split('|').map((x) => x.trim()).filter(Boolean) : []);
-  const { config, mailbox, receipts } = setup(v.config);
+  const { config, mailbox } = setup(v.config);
   const events = { approve: 'APPROVE', 'request-changes': 'REQUEST_CHANGES', comment: 'COMMENT' };
   let out;
   switch (cmd) {
@@ -173,11 +200,6 @@ export async function main(argv = process.argv.slice(2)) {
         out = { public_key_pem: pub.export({ type: 'spki', format: 'pem' }), key_file: where };
       } else throw new PostboxError('INPUT', 'use "evidence verify" or "evidence key"');
       break;
-    case 'receipts':
-      if (rest[0] === 'list') out = receipts.list();
-      else if (rest[0] === 'resolve') out = receipts.resolve(rest[1], String(v.as || '').toUpperCase());
-      else throw new PostboxError('INPUT', 'use "receipts list" or "receipts resolve <key> --as confirmed|failed"');
-      break;
     default:
       throw new PostboxError('INPUT', `unknown command: ${cmd} (see --help)`);
   }
@@ -187,6 +209,9 @@ export async function main(argv = process.argv.slice(2)) {
 const isMain = process.argv[1] && fs.realpathSync(process.argv[1]) === fs.realpathSync(new URL(import.meta.url).pathname);
 if (isMain) {
   main().catch((e) => {
+    if (process.argv.includes('receipts') && (!(e instanceof PostboxError) || e.code === 'CONFIG')) {
+      e = new PostboxError(e instanceof PostboxError ? e.code : 'RECEIPTS', 'cannot process receipts; check arguments and local files');
+    }
     if (e instanceof PostboxError) {
       process.stderr.write(JSON.stringify(e.toJSON(), null, 2) + '\n');
       process.exitCode = 2;

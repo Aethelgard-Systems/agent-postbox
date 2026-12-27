@@ -61,7 +61,7 @@ export class GitHub {
     return ALLOWED.some(([m, re]) => m === method && re.test(normalized));
   }
 
-  async request(method, path, { query, body } = {}) {
+  async request(method, path, { query, body, signal } = {}) {
     const url = new URL(this.baseUrl + path);
     // Check what will actually be sent: URL normalisation (dot segments) must not change the path.
     if (url.pathname !== this.basePath + path || !this.#allowed(method, path)) fail(CODES.POLICY, `endpoint not allowed: ${method} ${path}`);
@@ -70,6 +70,8 @@ export class GitHub {
     try {
       res = await this.fetch(url.toString(), {
         method,
+        signal,
+        redirect: 'error',
         headers: {
           Accept: 'application/vnd.github+json',
           Authorization: `Bearer ${this.token}`,
