@@ -92,9 +92,9 @@ export class EvidenceLog {
     const line = canonical(entry) + '\n';
     fs.appendFileSync(this.file, line, { mode: 0o600 });
     this.size += Buffer.byteLength(line);
-    fs.writeFileSync(`${this.file}.head`, canonical(signedHead(entry.seq, entry.hash, key)));
     this.seq = entry.seq;
     this.prev = entry.hash;
+    fs.writeFileSync(`${this.file}.head`, canonical(signedHead(entry.seq, entry.hash, key)));
     return entry;
   }
 }

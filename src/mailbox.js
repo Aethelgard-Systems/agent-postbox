@@ -2,7 +2,7 @@
 // Copyright 2026 Marco Gernand
 
 import crypto from 'node:crypto';
-import { expectedWrite } from './observe.js';
+import { expectedWrite, observeWrite } from './observe.js';
 import { matchLabel } from './config.js';
 import { CODES, fail } from './errors.js';
 import { GitHubError } from './github.js';
@@ -204,7 +204,11 @@ export class Mailbox {
     await this.#tokenGate();
     if (!idempotent && prior?.state === STATE.CONFIRMED) return { status: 'CONFIRMED', replay: true, receipt: key, ...prior.result };
     if (!idempotent && prior && [STATE.ATTEMPTED, STATE.UNVERIFIED].includes(prior.state)) {
-      const found = reconcile ? await reconcile() : null;
+      // New attempts carry an identity-bound digest. Apply the same
+      // uniqueness and identity checks as manual confirmation on retry.
+      const found = Object.hasOwn(prior, 'expected')
+        ? (await observeWrite(this, key, prior)).result
+        : await reconcile();
       if (found) {
         const r = this.receipts.confirm(key, found, prior.attemptId ?? null);
         return { status: 'CONFIRMED', reconciled: true, receipt: key, ...r.result };

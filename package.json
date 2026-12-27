@@ -26,7 +26,10 @@
     "LICENSE",
     "NOTICE",
     "README.md",
-    "docs/evidence-format.md"
+    "docs/evidence-format.md",
+    "docs/getting-started.md",
+    "docs/windows-onboarding.md",
+    "docs/threat-model.md"
   ],
   "engines": {
     "node": ">=20"

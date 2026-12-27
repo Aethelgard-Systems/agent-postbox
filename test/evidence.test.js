@@ -88,6 +88,14 @@ test('evidence: chain + signatures verify; modified, removed, reordered, forged,
   write(lines);
   assert.equal(verify(file, pub).ok, true);
   assert.equal(verify(path.join(dir, 'missing.jsonl'), pub).ok, false);
+
+  // The line is durable even if the signed head cannot be written.
+  fs.rmSync(headFile);
+  fs.mkdirSync(headFile);
+  assert.throws(() => again.append({ event: 'ATTEMPTED' }));
+  fs.rmdirSync(headFile);
+  assert.equal(again.append({ event: 'CONFIRMED' }).seq, 7);
+  assert.equal(verify(file, pub).ok, true);
 });
 
 test('evidence: every receipt state change lands in the log; no bodies, titles or tokens', async (t) => {

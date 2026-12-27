@@ -160,7 +160,7 @@ CLI data commands return JSON. Refusals exit with code 2 and a stable error code
 
 ### Resolve an uncertain write
 
-Run `agent-postbox receipts list` with the original config. It lists unresolved `ATTEMPTED` and `UNVERIFIED` receipts locally, including the key, age in seconds and target number when known. Even old entries remain `unknown` and `not checked` until checked. Listing makes no GitHub request.
+Run `agent-postbox receipts list` with the original config. It lists unresolved `ATTEMPTED` and `UNVERIFIED` receipts locally, including the key, age in seconds and target number when known. Age never changes the displayed `unknown` and `not checked` status. An unsuccessful check leaves the entry unresolved. Listing makes no GitHub request.
 
 - **Confirm** with `--confirmed` only when GitHub shows one exact match. The CLI checks the author and content against the receipt and verifies the commit and event for reviews. It records the target state, digest and permalink. Missing, ambiguous, mismatched, timed-out or incomplete reads leave the receipt open. Label state alone cannot prove a write. Older handoffs and acknowledgements without a stored expected digest cannot be confirmed this way.
 - **Abandon** with `--abandoned` only after a human decides to allow a retry. This local decision requires no token. It neither retries the write nor proves the first attempt failed. Check GitHub before retrying.
@@ -194,7 +194,7 @@ agent-postbox is designed to **reduce** the risk of common multi-agent failures.
 - **The secret filter is best effort.** It catches common token formats and high-entropy strings; it will miss some secrets and occasionally flag harmless text.
 - **Untrusted content stays untrusted.** agent-postbox labels everything it reads as data. Whether your agent respects that depends on your agent.
 - **Receipts are a local hint, GitHub is the truth.** The receipt file is written atomically under a lock file (POSIX `0600`, inherited ACL on Windows), so the MCP server and the CLI can share it. It contains keys, states, issue numbers, links and HTTP status codes – no message bodies, titles or tokens.
-- **Markers are invisible, not secret.** Each write carries an HTML comment marker. It is only trusted when GitHub shows it on content authored by the agent's own identity with the exact expected text.
+- **Markers are invisible, not secret.** Comments, issue creations and reviews carry HTML comment markers. Label changes do not. It is only trusted when GitHub shows it on content authored by the agent's own identity with the exact expected text.
 - **Limits are local.** Daily limits count the writes in this agent's receipt file on this machine; they are a brake, not a quota enforced by GitHub.
 - **No telemetry, no hosted service.** agent-postbox talks only to `api.github.com` with the token you provide.
 

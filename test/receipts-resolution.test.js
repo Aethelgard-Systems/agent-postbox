@@ -7,6 +7,7 @@ import fs from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import test from 'node:test';
+import { Mailbox } from '../src/mailbox.js';
 import { EvidenceLog, evidenceVerifyFromConfig } from '../src/evidence.js';
 import { setup, SYNTHETIC_TOKEN, writes } from './helpers.js';
 
@@ -98,7 +99,7 @@ test('CLI demo: offline list, verified resolution, signed abandonment and no sec
 });
 
 test('missing, edited, wrong author, wrong key, duplicate, incomplete or timed out stays unknown', async (t) => {
-  const { gh, github, receipts, confirm, key } = await lost(t);
+  const { gh, github, receipts, confirm, key, mailbox, config, fake } = await lost(t);
   const before = read(receipts.file);
   const [c] = gh.comments.values();
   assert.throws(() => receipts.resolve(key, 'CONFIRMED'));
@@ -107,7 +108,15 @@ test('missing, edited, wrong author, wrong key, duplicate, incomplete or timed o
     [c, ...Array(99).fill({ ...c, body: '' })]]) {
     gh.comments = new Map(items.map((item, i) => [i, item]));
     await assert.rejects(confirm(), unknown);
+    await assert.rejects(mailbox.comment(input), unknown);
   }
+  // An exact copy by a replacement token owner is still not this attempt.
+  gh.comments = new Map([[c.id, { ...c, user: { login: 'replacement' } }]]);
+  github.fetch = fake.fetchFor('replacement');
+  const replacement = new Mailbox({ config, github, receipts });
+  await assert.rejects(replacement.comment(input), unknown);
+  await assert.rejects(receipts.resolve(key, 'CONFIRMED', replacement), unknown);
+  github.fetch = fake.fetch;
   gh.comments = new Map([[c.id, c]]);
   gh.failNext = { method: 'GET', path: '/repos', status: 504 };
   await assert.rejects(confirm(), unknown);

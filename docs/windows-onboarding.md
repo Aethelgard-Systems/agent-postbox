@@ -33,25 +33,25 @@ In a test repository, create `builder.json` and `reviewer.json` with the same re
 { "repository": "YOUR_ORG/YOUR_TEST_REPO", "agent": "reviewer", "tokenEnv": "REVIEWER_TOKEN" }
 ```
 
-From the WSL shell, check each identity before registering MCP servers. The angle-bracket values are placeholders; replace them locally and never commit or paste real tokens into task text, issue comments, or this guide.
+Use separate WSL client environments. Supply only the designated token to each client through its secret manager or protected launch environment. Keep tokens out of registration arguments, shell history, task text and Git. For stronger isolation, use separate OS accounts.
+
+In the builder environment, make `BUILDER_TOKEN` available to the builder server only. Register the server and launch Claude Code there.
 
 ```sh
-export BUILDER_TOKEN='<BUILDER_TOKEN>'
-export REVIEWER_TOKEN='<REVIEWER_TOKEN>'
 builder_config="$(realpath builder.json)"
-reviewer_config="$(realpath reviewer.json)"
 agent-postbox doctor --config "$builder_config"
-agent-postbox doctor --config "$reviewer_config"
+claude mcp add --scope local postbox-builder -- agent-postbox serve --config "$builder_config"
 ```
 
-Run the WSL versions of Claude Code and Codex, then register the builder server with Claude Code and the reviewer server with Codex. These commands use the CLIs' stdio MCP registration options and absolute config paths:
+In the reviewer environment, make `REVIEWER_TOKEN` available to the reviewer server only. Register the server and launch Codex there.
 
 ```sh
-claude mcp add --scope local postbox-builder --env BUILDER_TOKEN='<BUILDER_TOKEN>' -- agent-postbox serve --config "$builder_config"
-codex mcp add postbox-reviewer --env REVIEWER_TOKEN='<REVIEWER_TOKEN>' -- agent-postbox serve --config "$reviewer_config"
+reviewer_config="$(realpath reviewer.json)"
+agent-postbox doctor --config "$reviewer_config"
+codex mcp add postbox-reviewer -- agent-postbox serve --config "$reviewer_config"
 ```
 
-The example tokens are placeholders only. Both clients store MCP configuration locally, so inspect their local configuration and keep any file containing a real token out of Git. The command shapes are based on `claude mcp add --help` and `codex mcp add --help`; client versions can change their options.
+Check each client's stdio environment forwarding settings. If it filters environment variables, explicitly allow the single token variable for that server. Confirm identity with the CLI and check that the client can call `inbox` before attempting a write.
 
 ## One handoff, read-back, evidence verification
 
