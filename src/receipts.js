@@ -17,7 +17,7 @@ import { CODES, fail } from './errors.js';
  * States: ATTEMPTED -> CONFIRMED | FAILED | UNVERIFIED
  *
  * The file is a local hint, not the source of truth: GitHub is. It is written
- * atomically (tmp + rename) with mode 0600 under an exclusive lock file, so
+ * atomically (tmp + rename) under an exclusive lock file (POSIX 0600, inherited ACL on Windows), so
  * the MCP server and the CLI can share it. It stores keys, states, issue
  * numbers and HTTP status codes - never message bodies, titles or tokens.
  */

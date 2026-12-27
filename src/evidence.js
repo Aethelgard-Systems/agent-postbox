@@ -44,7 +44,7 @@ export const loadPrivateKey = (file) => crypto.createPrivateKey(fs.readFileSync(
 export const loadPublicKey = (file) => crypto.createPublicKey(fs.readFileSync(file, 'utf8'));
 
 export class EvidenceLog {
-  /** `keyFile` is created on first use (0600) if missing. */
+  /** `keyFile` is created on first use (POSIX 0600, inherited ACL on Windows) if missing. */
   constructor(file, keyFile, { now = () => Date.now() / 1000 } = {}) {
     this.file = file;
     this.keyFile = keyFile;

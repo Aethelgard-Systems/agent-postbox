@@ -2,6 +2,7 @@
 // Copyright 2026 Marco Gernand
 
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -15,6 +16,29 @@ function tmp(t) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'agent-postbox-evidence-'));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
   return dir;
+}
+
+// On Windows Node's mode bits do not describe access. Compare the actual
+// DACL with a control file inheriting the same test directory's permissions.
+// This checks inheritance, not whether the parent directory is private.
+function assertStoragePermissions(dir, files) {
+  if (process.platform !== 'win32') {
+    for (const file of files) assert.equal(fs.statSync(file).mode & 0o777, 0o600, file);
+    return;
+  }
+  fs.writeFileSync(path.join(dir, 'control'), '', { flag: 'wx' });
+  const script = `
+    $ErrorActionPreference = 'Stop'
+    $expected = [IO.File]::GetAccessControl('control').GetSecurityDescriptorSddlForm('Access')
+    foreach ($name in $env:POSTBOX_TEST_FILES.Split('|')) {
+      $acl = [IO.File]::GetAccessControl($name)
+      if ($acl.AreAccessRulesProtected -or $acl.GetSecurityDescriptorSddlForm('Access') -ne $expected) {
+        throw "Unexpected access rules for $name"
+      }
+    }`;
+  execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', script], {
+    cwd: dir, timeout: 15000, env: { ...process.env, POSTBOX_TEST_FILES: files.join('|') },
+  });
 }
 
 test('evidence: canonical JSON matches the shared spec (sorted keys, compact, unicode kept)', () => {
@@ -36,7 +60,6 @@ test('evidence: chain + signatures verify; modified, removed, reordered, forged,
   // head sidecar is signed: rewriting it to the truncated tail is caught, deleting it is a warning
   const headFile = `${file}.head`;
   assert.deepEqual(Object.keys(JSON.parse(fs.readFileSync(headFile, 'utf8'))).sort(), ['hash', 'seq', 'sig']);
-  assert.equal(fs.statSync(key).mode & 0o777, 0o600);
   // restart continues the chain
   const again = new EvidenceLog(file, key, { now: () => (now += 1) });
   again.append({ event: 'FAILED', call_id: 'k3', tool: 'labels', by: 'agent-a' });
@@ -78,6 +101,7 @@ test('evidence: every receipt state change lands in the log; no bodies, titles o
   await mailbox.comment({ number: 1, body: 'SECRET-LOOKING-BODY-TEXT that must not be logged' });
   base.gh.dropNextWrite = true;
   await assert.rejects(mailbox.comment({ number: 1, body: 'second' }), (e) => e.code === 'UNKNOWN_OUTCOME');
+  assertStoragePermissions(dir, [evidence.keyFile, evidence.file, receipts.file]);
   const entries = fs.readFileSync(path.join(dir, 'e.jsonl'), 'utf8').trim().split('\n').map((l) => JSON.parse(l));
   assert.deepEqual(entries.map((e) => [e.event, e.tool, e.readback]), [['ATTEMPTED', 'comment', ''], ['CONFIRMED', 'comment', 'ok'], ['ATTEMPTED', 'comment', '']]);
   assert.ok(entries.every((e) => e.by === 'agent-a' && e.summary === 'comment #1'));
