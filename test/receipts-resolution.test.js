@@ -71,6 +71,11 @@ test('CLI demo: offline list, verified resolution, signed abandonment and no sec
   cli(['resolve', key, '--abandoned', '--confirmed'], 2);
   cli(['resolve', SYNTHETIC_TOKEN, '--abandoned'], 2);
   assert.deepEqual(read(receiptsFile), raw);
+  const [comment] = gh.comments.values();
+  gh.comments.set(comment.id + 1, { ...comment, id: comment.id + 1 });
+  await assert.rejects(mailbox.comment(input), unknown);
+  assert.deepEqual(read(receiptsFile), raw);
+  gh.comments.delete(comment.id + 1);
   const entry = cli(['resolve', key, '--confirmed']);
   assert.equal(entry.original_sha256, sha(JSON.stringify([key, original])));
   assert.equal(entry.observation.state, 'closed');

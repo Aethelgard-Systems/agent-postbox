@@ -200,20 +200,15 @@ export class Mailbox {
    * performed and read back every time, because the state on GitHub may have
    * changed since the last confirmation.
    */
-  async #write({ kind, key, target, full, title, prior, retryId, idempotent = false, perform, readback, reconcile }) {
+  async #write({ kind, key, target, full, title, prior, retryId, idempotent = false, perform, readback }) {
     await this.#tokenGate();
     if (!idempotent && prior?.state === STATE.CONFIRMED) return { status: 'CONFIRMED', replay: true, receipt: key, ...prior.result };
     if (!idempotent && prior && [STATE.ATTEMPTED, STATE.UNVERIFIED].includes(prior.state)) {
-      // New attempts carry an identity-bound digest. Apply the same
-      // uniqueness and identity checks as manual confirmation on retry.
-      const found = Object.hasOwn(prior, 'expected')
-        ? (await observeWrite(this, key, prior)).result
-        : await reconcile();
-      if (found) {
-        const r = this.receipts.confirm(key, found, prior.attemptId ?? null);
-        return { status: 'CONFIRMED', reconciled: true, receipt: key, ...r.result };
-      }
-      fail(CODES.UNKNOWN_OUTCOME, 'a previous attempt of this exact write has an unknown outcome; check GitHub, then run "agent-postbox receipts resolve" before retrying', { receipt: key });
+      // Use the same verifier for retries and manual confirmation, including
+      // upgrades where the original write has only a deterministic key.
+      const { result } = await observeWrite(this, key, prior);
+      const r = this.receipts.confirm(key, result, prior.attemptId ?? null);
+      return { status: 'CONFIRMED', reconciled: true, receipt: key, ...r.result };
     }
     this.#budget(kind);
     const expected = full ? expectedWrite(this.config.repository, key, target, title, full, await this.login()) : null;
@@ -269,10 +264,6 @@ export class Mailbox {
       readback: async (c) => {
         const { data } = await this.github.request('GET', this.github.repoUrl(`/issues/comments/${c.id}`));
         return (await matches(data)) ? { comment_id: data.id, url: data.html_url } : null;
-      },
-      reconcile: async () => {
-        for (const c of await this.#all(commentsPath)) if (await matches(c)) return { comment_id: c.id, url: c.html_url };
-        return null;
       },
     });
   }
@@ -361,10 +352,6 @@ export class Mailbox {
         const { data } = await this.github.request('GET', this.github.repoUrl(`/issues/${issue.number}`));
         return (await matches(data)) ? { number: data.number, url: data.html_url } : null;
       },
-      reconcile: async () => {
-        for (const i of await this.#all(issuesPath, { state: 'all', labels: this.config.proposalLabel })) if (await matches(i)) return { number: i.number, url: i.html_url };
-        return null;
-      },
     });
   }
 
@@ -398,10 +385,6 @@ export class Mailbox {
       readback: async (rv) => {
         const { data } = await this.github.request('GET', `${reviewsPath}/${rv.id}`);
         return (await matches(data)) ? { review_id: data.id, state: data.state, commit: sha, url: data.html_url } : null;
-      },
-      reconcile: async () => {
-        for (const rv of await this.#all(reviewsPath)) if (await matches(rv)) return { review_id: rv.id, state: rv.state, commit: sha, url: rv.html_url };
-        return null;
       },
     });
   }
@@ -446,10 +429,6 @@ export class Mailbox {
       readback: async (issue) => {
         const { data } = await this.github.request('GET', this.github.repoUrl(`/issues/${issue.number}`));
         return (await matches(data)) ? { number: data.number, url: data.html_url, body_sha256: sha256(full) } : null;
-      },
-      reconcile: async () => {
-        for (const i of await this.#all(issuesPath, { state: 'all', labels: this.config.handoffLabel })) if (await matches(i)) return { number: i.number, url: i.html_url, body_sha256: sha256(full) };
-        return null;
       },
     });
     return { ...result, to };
@@ -516,10 +495,6 @@ export class Mailbox {
       readback: async (c) => {
         const { data } = await this.github.request('GET', this.github.repoUrl(`/issues/comments/${c.id}`));
         return (await matches(data)) ? { comment_id: data.id, url: data.html_url } : null;
-      },
-      reconcile: async () => {
-        for (const c of await this.#all(commentsPath)) if (await matches(c)) return { comment_id: c.id, url: c.html_url };
-        return null;
       },
     });
     return { ...r, result, read_sha256 };
