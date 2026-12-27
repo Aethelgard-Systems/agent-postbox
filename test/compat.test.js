@@ -41,7 +41,7 @@ test('compat: a v0.1 config file and receipts file still load; new keys are opti
 
 test('compat: CLI help still lists every v0.1 command', () => {
   const cli = fileURLToPath(new URL('../src/cli.js', import.meta.url));
-  const { status, stdout: out, stderr, error } = spawnSync(process.execPath, [cli, '--help'], { encoding: 'utf8', timeout: 15000 });
+  const { status, stdout: out, stderr, error } = spawnSync(process.execPath, [cli, '--help'], { encoding: 'utf8', timeout: 15000, killSignal: 'SIGKILL' });
   assert.ifError(error);
   assert.equal(status, 0, stderr);
   for (const cmd of ['serve', 'doctor', 'inbox', 'read <number>', 'comment <number>', 'label <number>', 'propose --title', 'review <number>', 'receipts list', 'receipts resolve']) assert.ok(out.includes(cmd), cmd);

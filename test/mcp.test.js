@@ -43,7 +43,7 @@ test('MCP: tool descriptions stay small (context budget)', (t) => {
 const cli = fileURLToPath(new URL('../src/cli.js', import.meta.url));
 
 async function withStdio(args, options, run) {
-  const child = spawn(process.execPath, [cli, 'serve', ...args], { ...options, timeout: 15000 });
+  const child = spawn(process.execPath, [cli, 'serve', ...args], { ...options, timeout: 15000, killSignal: 'SIGKILL' });
   const closed = once(child, 'close');
   const lines = createInterface({ input: child.stdout })[Symbol.asyncIterator]();
   let stderr = '';
@@ -58,7 +58,7 @@ async function withStdio(args, options, run) {
     await run(send);
   } finally {
     // Windows keeps the working directory locked until the child exits.
-    child.kill();
+    child.kill('SIGKILL');
     await closed;
   }
 }
@@ -103,7 +103,7 @@ test('CLI: http serve without config still refuses to start', async (t) => {
   const env = { ...process.env };
   delete env.AGENT_POSTBOX_TOKEN; delete env.AGENT_POSTBOX_CONFIG;
   const run = spawnSync(process.execPath, [cli, 'serve', '--transport', 'http', '--port', '18471'],
-    { cwd: dir, env, timeout: 15000, encoding: 'utf8' });
+    { cwd: dir, env, timeout: 15000, killSignal: 'SIGKILL', encoding: 'utf8' });
   assert.ifError(run.error);
   assert.equal(run.status, 2);
   assert.match(run.stderr, /CONFIG|config/);
