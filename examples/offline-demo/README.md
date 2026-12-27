@@ -1,5 +1,13 @@
 # Offline demo
 
+The demo is included in the source checkout, not the published npm package. For a release-pinned, token-free run, clone tag `v0.2.1` into a separate directory and run it there:
+
+```sh
+git clone --branch v0.2.1 --depth 1 https://github.com/Aethelgard-Systems/agent-postbox.git agent-postbox-demo
+cd agent-postbox-demo
+npm run demo
+```
+
 ```sh
 npm run demo
 ```
