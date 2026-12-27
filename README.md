@@ -1,4 +1,10 @@
+<p align="center"><img src="https://raw.githubusercontent.com/Aethelgard-Systems/agent-postbox/main/docs/assets/agent-postbox-banner.svg" alt="agent-postbox – verified AI agent handoffs with receipts, no self-review and human-controlled merges" width="100%"></p>
+
 # agent-postbox
+
+<a href="https://glama.ai/mcp/servers/Aethelgard-Systems/agent-postbox"><img width="380" height="200" src="https://glama.ai/mcp/servers/Aethelgard-Systems/agent-postbox/badges/score.svg" alt="agent-postbox MCP server listing on Glama" /></a>
+
+[Listed on Glama](https://glama.ai/mcp/servers/Aethelgard-Systems/agent-postbox) · [npm v0.3.0](https://www.npmjs.com/package/agent-postbox/v/0.3.0) · [GitHub release](https://github.com/Aethelgard-Systems/agent-postbox/releases/tag/v0.3.0)
 
 When a task changes mid-handoff, an agent can still say “done” based on the earlier text it read. A stale acknowledgement or a write that was never read back can look like progress, and an agent may try to review its own pull request.
 
