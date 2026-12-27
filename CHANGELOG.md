@@ -4,13 +4,19 @@ All notable changes to agent-postbox. The format follows Keep a Changelog; versi
 
 ## [Unreleased]
 
+## [0.3.0] – Local release candidate, pending approval
+
 ### Added
+- `receipts list` shows unresolved writes with age and explicit unknown status. `receipts resolve <key> --confirmed` requires a unique GitHub observation. `--abandoned` records a human decision to allow a retry. Both preserve the original receipt and append a separate decision (#25).
 - `evals/stale-issue-s1/`: repo-local eval for scenario 1 of #34 (does the agent follow a handoff that changes while it works?). Synthetic fixture, deterministic code grader, run protocol and run-record template; no new dependency. Scenario 2, an LLM judge and a hosted dataset are not part of it.
 
 ### Fixed
+- Distinguish retries from late writes and continue the evidence chain across CLI and MCP processes.
+- Handle native Windows CLI and ESM paths, bound subprocess tests and check Windows ACL inheritance separately from POSIX permissions (#32).
 - `evals/stale-issue-s1/grade.mjs`: strip comments with a span scanner instead of single-pass regexes, so removing one comment cannot leave a fragment that forms a new one (CodeQL `js/incomplete-multi-character-sanitization`, #41). Eval code only; no change to the package.
 
 ### Docs
+- Local onboarding, Windows verification and offline handoff instructions.
 - README: state plainly that `claimed:<agent>` is a visible hint, not a lock (no expiry, no takeover, no check before writes, no exactly-once for in-flight writes).
 
 ## [0.2.1] – 2026-10-26

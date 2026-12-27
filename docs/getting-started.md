@@ -42,13 +42,15 @@ Classic personal access tokens (`ghp_…`) are refused unless you set `allowClas
 
 ## 3. Install and configure
 
-On native Windows, the `0.2.1` CLI currently fails during startup because its entry-point check treats a file URL as a Windows path. Use WSL 2 for the real GitHub-backed CLI and MCP setup; the native Windows Node demo and focused test result are documented in the [Windows onboarding guide](windows-onboarding.md).
+Use the local v0.3.0 release candidate from the checkout root. Check the CLI directly or install the local archive for the remaining examples in a dedicated Node environment.
 
 ```sh
-npm install -g agent-postbox@0.2.1
+node src/cli.js --help
+npm pack --offline
+npm install --global --offline ./agent-postbox-0.3.0.tgz
 ```
 
-This installs the published CLI at the version shown in `package.json` on this release. The npm package includes `src/` and selected docs/templates, but not `examples/`; use the separate release-tag checkout in the [offline demo instructions](../examples/offline-demo/README.md) to run a demo without a token or network.
+The archive excludes the [offline demos](../examples/offline-demo/README.md). See the [Windows guide](windows-onboarding.md) for native PowerShell commands and verification limits.
 
 One config file per agent, for example `builder.json`:
 
@@ -104,7 +106,7 @@ The agent now has nine tools: `inbox`, `read`, `comment`, `label`, `propose`, `r
 | `TOKEN: cannot determine the token owner` | App token without `login` | Set `"login": "<app-slug>[bot]"` |
 | `SELF_REVIEW` | The agent opened the PR it tries to review | Use the other agent; this is the four-eyes rule working |
 | `POLICY: label … is protected` | Human-only label | A human sets it |
-| `UNKNOWN_OUTCOME` | A previous identical write did not confirm | Check GitHub, then `agent-postbox receipts resolve <key> --as confirmed\|failed` |
+| `UNKNOWN_OUTCOME` | A previous identical write did not confirm | Run `agent-postbox receipts list`, inspect GitHub and follow the [confirmation or abandonment rules](../README.md#resolve-an-uncertain-write) |
 | An item is missing from `inbox` right after it was labelled | GitHub's lists lag a few seconds | Retry shortly |
 | GitHub Actions: "Installation not found" | App created but not installed | Install the app on the repository |
 | GitHub Actions secrets empty for a private repo | Organization secrets are not available to private repos on the free plan | Use repository secrets |

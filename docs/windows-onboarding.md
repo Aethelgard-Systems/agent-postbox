@@ -1,27 +1,25 @@
 # Windows onboarding: Claude Code + Codex
 
-This path pairs Claude Code as `builder` with Codex as `reviewer`. It uses the CLI pinned to `0.2.1` and one shared GitHub test repository. The two agents need separate GitHub identities and separate fine-grained tokens, each limited to that repository with Issues and Pull requests read/write and Metadata read. Keep `main` protected; a person reviews and merges the pull request.
+This path pairs Claude Code as `builder` with Codex as `reviewer`. It uses the local v0.3.0 release candidate and one shared GitHub test repository. The two agents need separate GitHub identities and separate fine-grained tokens, each limited to that repository with Issues and Pull requests read/write and Metadata read. Keep `main` protected; a person reviews and merges the pull request.
 
-**For a real GitHub-backed run, use WSL 2 for the CLI and both MCP clients.** The `v0.2.1` CLI entry point uses a file URL pathname as a Windows filesystem path; native Windows Node fails to start the CLI (`ENOENT`, path contains `Z:\Z:`). This work is documentation-only and does not change `src/`. Native Windows Node can run the offline demo and the focused tests below, but that does not make the real CLI usable there.
+## Try the local checkout
 
-## Choose the install path
-
-For a real GitHub-backed setup, open a WSL shell with Node.js 20 or newer and install the pinned npm release there:
-
-```sh
-npm install --global agent-postbox@0.2.1
-agent-postbox --help
-```
-
-For a token-free, network-free simulation, native Windows Node is fine after making a separate source checkout. The published `agent-postbox@0.2.1` npm archive does not contain `examples/` (confirmed with `npm pack agent-postbox@0.2.1 --dry-run --json`):
+Run these commands at the checkout root with Node.js 20 or newer. The archive excludes the examples.
 
 ```powershell
-git clone --branch v0.2.1 --depth 1 https://github.com/Aethelgard-Systems/agent-postbox.git agent-postbox-demo
-Set-Location agent-postbox-demo
+node src/cli.js --help
 npm.cmd run demo:handoff
+npm.cmd test
+npm.cmd pack --offline --dry-run
 ```
 
-The demo is synthetic and in-memory. It does not validate GitHub permissions, real MCP client setup, or a real merge. It can also be run directly with `node examples/offline-demo/handoff-demo.mjs` after checkout.
+The demo uses in-memory GitHub data. The following optional GitHub-backed walkthrough uses WSL 2 for both MCP clients. Install from the same local source in a dedicated WSL Node environment before using the commands below.
+
+```sh
+npm pack --offline
+npm install --global --offline ./agent-postbox-0.3.0.tgz
+agent-postbox --help
+```
 
 ## Configure the two agents
 
@@ -89,19 +87,17 @@ The example tokens are placeholders only. Both clients store MCP configuration l
 
 The handoff and evidence operations above match the CLI help and implementation. MCP clients expose `handoff_create`, `handoff_read`, and `handoff_ack`; the CLI provides `evidence verify`.
 
-## Windows verification observed for this checkout
+## Local verification of the v0.3.0 candidate
 
-Windows Node.js `v24.22.1` and npm `11.19.1` were available. The WSL checkout was reached through a temporary `cmd.exe pushd` drive mapping; no system setting or permission was changed.
+| Environment | Command | Result |
+|---|---|---|
+| Native Windows, Node.js 24.22.1 | `npm.cmd test` | 75 passed, 0 skipped |
+| Linux under WSL, Node.js 22.23.4 | `npm test` | 75 passed, 0 skipped |
 
-| Probe | Result |
-|---|---|
-| `node --test test/demo.test.js test/handoff.test.js` | Pass: 5 tests, 0 failures |
-| `node --test test/compat.test.js` | 2 pass, 1 fail: the CLI help test cannot launch `src/cli.js` because its Windows file URL pathname is passed as a filesystem path |
-| `node --test test/evidence.test.js` | 3 pass, 1 fail: test expects Unix private-file mode `0600`; Windows reports a different mode |
-| `npm.cmd test` | Started under Windows Node; the two failures above appeared and the run then stopped making progress, so it was interrupted. Full Windows suite is not verified green. |
+The suite exercises CLI startup, stdio MCP, offline handoffs and receipt resolution with synthetic GitHub data. It does not establish live GitHub permissions, MCP client registration or a real merge.
 
-The `compat` failure reflects a real native-Windows CLI startup bug in this release. The evidence mode failure is a Windows-specific test expectation. The successful focused probe only verifies the synthetic demo and handoff tests; it does not verify native Windows CLI usage. Reproduce it from the repository root with the command in the first row.
+On POSIX the tests check mode `0600` for the private key, evidence log and receipt file. On Windows they use Windows PowerShell to compare each file’s access rules with a control file inheriting the same directory ACL. This checks inheritance only. Choose a private state directory and check its ACL before storing keys. Node’s Windows mode bits cannot establish owner-only access.
 
 ## Budget-conscious Windows CI option (proposal only)
 
-After the native Windows CLI path and the Unix file-mode test are fixed, a low-cost Windows CI lane could be one `windows-latest` job in a manually started `workflow_dispatch` workflow, pinning Node 24 and running `npm ci` and `npm test`. Keep the existing Linux CI as the normal required lane and avoid Windows minutes on every push or pull request. This is a documentation suggestion only; no workflow is enabled or added here.
+A low-cost Windows CI lane could be one `windows-latest` job in a manually started `workflow_dispatch` workflow, pinning Node 24 and running `npm ci` and `npm test`. Keep the existing Linux CI as the normal required lane and avoid Windows minutes on every push or pull request. This is a documentation suggestion only; no workflow is enabled or added here.

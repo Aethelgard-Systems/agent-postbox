@@ -1,8 +1,10 @@
 # Listing in MCP directories
 
+The table below is a historical snapshot. The local v0.3.0 candidate has no publication claim. Use the [local checkout instructions](../README.md#run-the-cli-from-this-checkout).
+
 | Directory | Status (2026-10-26) | Notes |
 |---|---|---|
-| npm | **live** – `agent-postbox@0.2.1` | `npm install -g agent-postbox` |
+| npm | **live** – `agent-postbox@0.2.1` | Historical npm listing |
 | Official MCP Registry | **live** – `io.github.Aethelgard-Systems/agent-postbox` 0.2.1 | `server.json` + `mcpName` in `package.json` |
 | mcpservers.org | **live** (since 2026-10-25) | – |
 | Glama | blocked | GitHub sign-in on Glama fails ("Authentication failed"); support contacted. Build: `npm ci`, dummy config + dummy `AGENT_POSTBOX_TOKEN` or the root `Dockerfile` (stdio `serve` starts without config since #19). |
